@@ -473,6 +473,30 @@ test("reports unreferenced JavaScript files in a lab folder without hiding valid
   }
 });
 
+test("audits an external lab folder whose parent path contains spaces", () => {
+  const tempRoot = mkdtempSync(
+    join(tmpdir(), "breaklab report folder with spaces-"),
+  );
+  try {
+    const extDir = join(tempRoot, coupon.id);
+    cpSync(join("labs", coupon.id), extDir, { recursive: true });
+    const before = snapshotFolder(extDir);
+
+    const result = spawnSync(
+      process.execPath,
+      ["src/tooling/cli.ts", "--folder", extDir],
+      { encoding: "utf8" },
+    );
+
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toContain(`Lab: ${coupon.id}`);
+    expect(result.stdout).toContain("Distinguishing fixtures (vs. reference):");
+    expect(snapshotFolder(extDir)).toEqual(before);
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+}, 30_000);
 test("audits an external lab folder via --folder without changing tracked labs", () => {
   const tempRoot = mkdtempSync(join(tmpdir(), "breaklab-ext-"));
   try {
